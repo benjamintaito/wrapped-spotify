@@ -9,28 +9,34 @@ interface FetchState<T> {
 }
 
 /**
- * Fetches JSON from an internal API route. Re-fetches when the URL changes,
- * ignoring responses from stale requests so fast tab switches never show
- * data for the wrong period.
+ * Pide JSON a una ruta interna y vuelve a pedirlo cuando cambia la URL.
+ * Las respuestas de peticiones anteriores se descartan, así un cambio rápido
+ * de pestaña nunca muestra los datos de otro período.
  */
 export function useApi<T>(url: string, fallbackError: string) {
   const [state, setState] = useState<FetchState<T> | null>(null)
 
   useEffect(() => {
-    let cancelled = false
-    fetch(url)
-      .then((r) => r.json())
-      .then((data) => {
-        if (cancelled) return
-        if (Array.isArray(data)) setState({ url, data: data as T })
-        else setState({ url, error: (data as { error?: string }).error ?? fallbackError })
+    const controller = new AbortController()
+    fetch(url, { signal: controller.signal })
+      .then(async (res) => {
+        // Las rutas internas responden `{ error }` cuando algo falla.
+        const body: unknown = await res.json().catch(() => null)
+        if (res.ok && Array.isArray(body)) {
+          setState({ url, data: body as T })
+          return
+        }
+        const message =
+          body && typeof body === "object" && "error" in body && typeof body.error === "string"
+            ? body.error
+            : fallbackError
+        setState({ url, error: message })
       })
-      .catch(() => {
-        if (!cancelled) setState({ url, error: "Error de red" })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        setState({ url, error: error instanceof TypeError ? "Error de red. Revisa tu conexión." : fallbackError })
       })
-    return () => {
-      cancelled = true
-    }
+    return () => controller.abort()
   }, [url, fallbackError])
 
   const current = state?.url === url ? state : null

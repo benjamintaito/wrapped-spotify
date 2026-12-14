@@ -2,7 +2,7 @@ import "next-auth"
 
 declare module "next-auth" {
   interface Session {
-    accessToken: string
+    /** Presente cuando no se pudo renovar el token de Spotify. */
     error?: string
   }
 }

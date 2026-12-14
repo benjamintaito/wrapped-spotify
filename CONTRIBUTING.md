@@ -1,24 +1,37 @@
 # Contribuir
 
-¡Gracias por tu interés en contribuir! Este es un proyecto pequeño, así que el proceso es simple.
+Es un proyecto pequeño, así que el proceso es simple.
 
 ## Cómo empezar
 
 1. Haz un fork y clona el repositorio.
-2. Sigue la sección **Puesta en marcha** del [README](README.md) (necesitas tu propia app de Spotify para desarrollo).
+2. Sigue la sección **Puesta en marcha** del [README](README.md). Necesitas tu propia app de Spotify para desarrollo.
 3. Crea una rama descriptiva: `git checkout -b fix/nombre-del-fix`.
 
 ## Antes de abrir un PR
 
-- Ejecuta `npm run lint` y `npm run build`; ambos deben pasar sin errores.
-- Mantén el estilo del código existente (TypeScript estricto, componentes de servidor por defecto, UI en español).
-- Si agregas una llamada nueva a la API de Spotify, hazla a través de `lib/spotify.ts` y sin cachear datos de usuario.
-- Describe en el PR qué cambia y por qué; capturas de pantalla si es un cambio visual.
+Estos cuatro comandos son los mismos que corre el CI y deben pasar sin errores:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+Además:
+
+- Mantén el estilo del código existente: TypeScript estricto, componentes de servidor por defecto, interfaz en español.
+- Las llamadas a la API de Spotify van en `lib/spotify.ts`, sin cachear datos de usuario.
+- El access token de Spotify no sale del servidor. Se obtiene con `getAccessToken()` de `lib/auth.ts`; no lo agregues a la sesión pública ni a una respuesta.
+- La lógica que no depende de React ni de Next va en `lib/` como funciones puras, con su test en `tests/`.
+- Usa mensajes de commit con prefijo (`fix:`, `feat:`, `docs:`, `test:`, `ci:`, `chore:`).
+- Describe en el PR qué cambia y por qué. Si es un cambio visual, agrega capturas.
 
 ## Reportar bugs o proponer ideas
 
-Abre un issue con pasos para reproducir (o una descripción de la funcionalidad propuesta). No incluyas tokens, client secrets ni datos personales en los issues.
+Abre un issue con los pasos para reproducir el problema o con la descripción de lo que propones. No incluyas tokens, client secrets ni datos personales.
 
 ## Nota sobre Next.js 16
 
-Este proyecto usa Next.js 16, que tiene cambios importantes respecto a versiones anteriores (por ejemplo, `proxy.ts` en lugar de `middleware.ts`, y APIs de request asíncronas). Consulta la documentación incluida en `node_modules/next/dist/docs/` antes de escribir código.
+Next.js 16 cambia varias cosas respecto a versiones anteriores, por ejemplo `proxy.ts` en lugar de `middleware.ts` y APIs de request asíncronas. Antes de escribir código, revisa la documentación incluida en `node_modules/next/dist/docs/`.

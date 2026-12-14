@@ -17,7 +17,7 @@ const GRADIENT_COLORS = [
 ]
 
 export function GenreBar({ genre, count, max, rank }: GenreBarProps) {
-  const pct = Math.round((count / max) * 100)
+  const pct = max > 0 ? Math.round((count / max) * 100) : 0
   const gradient = GRADIENT_COLORS[(rank - 1) % GRADIENT_COLORS.length]
 
   return (
@@ -28,9 +28,11 @@ export function GenreBar({ genre, count, max, rank }: GenreBarProps) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between mb-1">
           <span className="text-sm font-medium capitalize truncate">{genre}</span>
-          <span className="text-xs text-muted-foreground ml-2 shrink-0">{count} artistas</span>
+          <span className="text-xs text-muted-foreground ml-2 shrink-0">
+            {count} {count === 1 ? "artista" : "artistas"}
+          </span>
         </div>
-        <div className="h-2.5 rounded-full bg-secondary overflow-hidden">
+        <div className="h-2.5 rounded-full bg-secondary overflow-hidden" aria-hidden="true">
           <div
             className={`h-full rounded-full bg-gradient-to-r ${gradient} transition-all duration-700`}
             style={{ width: `${pct}%` }}
