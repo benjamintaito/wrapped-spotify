@@ -5,6 +5,10 @@
 
 Spotify publica el Wrapped una vez al año. Este dashboard muestra lo mismo cuando quieras: inicias sesión con tu cuenta de Spotify y ves tus canciones y artistas más escuchados, tus géneros, cómo cambió tu top de artistas entre períodos y a qué horas escuchas música. No guarda nada: cada vista se arma en el momento con la API de Spotify y tu propia sesión.
 
+![Resumen del dashboard: saludo, canción y artista número uno, género top, minutos escuchados y los primeros puestos de canciones y artistas](docs/images/home.png)
+
+*Las capturas usan datos de ejemplo: las canciones, los artistas y las portadas son ficticios.*
+
 **Demo:** https://wrapped-spotify.vercel.app
 
 La app de Spotify detrás de la demo está en modo desarrollo (Spotify ahora lo llama nivel *Personal*), así que solo funciona para las cuentas que su dueño agregó a mano (ver [Limitaciones](#limitaciones)). Para probarlo con tu cuenta, lo más directo es correrlo en local con tu propia app de Spotify.
@@ -18,6 +22,16 @@ La app de Spotify detrás de la demo está en modo desarrollo (Spotify ahora lo 
 - **Historial reciente:** reproducciones por hora del día y por día de la semana en tu hora local, hora y día pico, y la canción más repetida.
 
 La interfaz está en español, con tema oscuro, barra lateral en escritorio y navegación inferior en móvil.
+
+![Top artistas de los últimos 6 meses, con foto, posición y géneros de cada artista](docs/images/top-artists.png)
+
+![Evolución de gustos: el top 5 de artistas en 4 semanas, 6 meses y 1 año, y una tabla con la tendencia de cada uno](docs/images/evolution.png)
+
+![Historial reciente: minutos, artistas únicos, hora y día pico, canción más repetida y gráficos de actividad por hora y por día](docs/images/history.png)
+
+<p align="center">
+  <img src="docs/images/mobile-home.png" width="320" alt="El resumen en un celular, con la navegación inferior">
+</p>
 
 ## Stack
 
