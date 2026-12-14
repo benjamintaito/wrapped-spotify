@@ -7,6 +7,8 @@ interface ArtistCardProps {
   rank: number
 }
 
+const compactNumber = new Intl.NumberFormat("es", { notation: "compact" })
+
 export function ArtistCard({ artist, rank }: ArtistCardProps) {
   const image = artist.images[0]?.url
   const topGenres = artist.genres.slice(0, 2)
@@ -19,10 +21,10 @@ export function ArtistCard({ artist, rank }: ArtistCardProps) {
 
       {image ? (
         <div className="relative h-12 w-12 rounded-full overflow-hidden shrink-0 shadow-md ring-2 ring-border">
-          <Image src={image} alt={artist.name} fill className="object-cover" sizes="48px" />
+          <Image src={image} alt="" fill className="object-cover" sizes="48px" />
         </div>
       ) : (
-        <div className="h-12 w-12 rounded-full bg-secondary shrink-0 flex items-center justify-center">
+        <div className="h-12 w-12 rounded-full bg-secondary shrink-0 flex items-center justify-center" aria-hidden="true">
           <span className="text-xl">🎤</span>
         </div>
       )}
@@ -36,24 +38,23 @@ export function ArtistCard({ artist, rank }: ArtistCardProps) {
         >
           {artist.name}
         </a>
-        <div className="flex flex-wrap gap-1 mt-1">
-          {topGenres.map((g) => (
-            <Badge key={g} variant="secondary" className="text-xs py-0 px-1.5 capitalize">
-              {g}
-            </Badge>
-          ))}
-          {artist.genres.length === 0 && (
-            <span className="text-xs text-muted-foreground">sin géneros</span>
-          )}
-        </div>
+        {topGenres.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-1">
+            {topGenres.map((g) => (
+              <Badge key={g} variant="secondary" className="text-xs py-0 px-1.5 capitalize">
+                {g}
+              </Badge>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="text-right shrink-0">
-        <p className="text-xs text-muted-foreground">
-          {new Intl.NumberFormat("es", { notation: "compact" }).format(artist.followers.total)}
-        </p>
-        <p className="text-xs text-muted-foreground">seguidores</p>
-      </div>
+      {artist.followers && (
+        <div className="text-right shrink-0">
+          <p className="text-xs text-muted-foreground">{compactNumber.format(artist.followers.total)}</p>
+          <p className="text-xs text-muted-foreground">seguidores</p>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,47 +1,41 @@
 "use client"
 
+import { ErrorNotice } from "@/components/ErrorNotice"
 import { StatCard } from "@/components/StatCard"
 import { Skeleton } from "@/components/ui/skeleton"
+import type { SpotifyRecentlyPlayed } from "@/lib/spotify"
+import {
+  countUniqueArtists,
+  findPeak,
+  formatHour,
+  groupByDay,
+  groupByHour,
+  mostRepeatedTrack,
+  msToMinutes,
+  totalDurationMs,
+} from "@/lib/stats"
 import { useApi } from "@/lib/useApi"
-import { msToMinutes, type SpotifyRecentlyPlayed } from "@/lib/spotify"
 
 const DAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
+const DAY_NAMES = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"]
 
-function groupByHour(items: SpotifyRecentlyPlayed[]): { hour: number; count: number }[] {
-  const counts: Record<number, number> = {}
-  for (const item of items) {
-    const h = new Date(item.played_at).getHours()
-    counts[h] = (counts[h] ?? 0) + 1
-  }
-  return Array.from({ length: 24 }, (_, i) => ({ hour: i, count: counts[i] ?? 0 }))
-}
+const GRADIENT_COLORS = [
+  "from-primary to-emerald-400",
+  "from-purple-500 to-pink-500",
+  "from-blue-500 to-cyan-400",
+]
 
-function groupByDay(items: SpotifyRecentlyPlayed[]): { day: number; count: number }[] {
-  const counts: Record<number, number> = {}
-  for (const item of items) {
-    const d = new Date(item.played_at).getDay()
-    counts[d] = (counts[d] ?? 0) + 1
-  }
-  return Array.from({ length: 7 }, (_, i) => ({ day: i, count: counts[i] ?? 0 }))
-}
-
-function formatHour(h: number): string {
-  if (h === 0) return "12am"
-  if (h < 12) return `${h}am`
-  if (h === 12) return "12pm"
-  return `${h - 12}pm`
-}
+const songs = (count: number) => `${count} ${count === 1 ? "canción" : "canciones"}`
 
 export default function HistoryPage() {
   const { data, error, loading } = useApi<SpotifyRecentlyPlayed[]>(
     "/api/spotify/recently-played",
     "Error al cargar historial"
   )
-  const items = data ?? []
 
   if (loading) {
     return (
-      <div className="max-w-2xl mx-auto space-y-6">
+      <div className="max-w-2xl mx-auto space-y-6" aria-busy="true" aria-label="Cargando historial">
         <div>
           <Skeleton className="h-8 w-48 mb-2" />
           <Skeleton className="h-4 w-64" />
@@ -55,84 +49,85 @@ export default function HistoryPage() {
     )
   }
 
-  if (error) {
+  const items = data ?? []
+  const header = (
+    <div>
+      <h1 className="text-2xl md:text-3xl font-black mb-1">
+        <span aria-hidden="true">🕐</span> Historial Reciente
+      </h1>
+      <p className="text-muted-foreground text-sm">
+        Basado en tus últimas 50 canciones escuchadas, en tu hora local
+      </p>
+    </div>
+  )
+
+  if (error || items.length === 0) {
     return (
-      <div className="max-w-2xl mx-auto">
-        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 text-destructive">
-          {error}
-        </div>
+      <div className="max-w-2xl mx-auto space-y-6">
+        {header}
+        {error ? (
+          <ErrorNotice message={error} />
+        ) : (
+          <p className="text-center text-muted-foreground text-sm py-8">
+            Spotify no tiene reproducciones recientes para tu cuenta. Escucha algo y vuelve.
+          </p>
+        )}
       </div>
     )
   }
 
   const byHour = groupByHour(items)
   const byDay = groupByDay(items)
-  const maxHour = Math.max(...byHour.map((h) => h.count), 1)
-  const maxDay = Math.max(...byDay.map((d) => d.count), 1)
-
-  const peakHour = byHour.reduce((a, b) => (b.count > a.count ? b : a), byHour[0])
-  const peakDay = byDay.reduce((a, b) => (b.count > a.count ? b : a), byDay[0])
-
-  const uniqueArtists = new Set(items.flatMap((i) => i.track.artists.map((a) => a.id)))
-  const totalMs = items.reduce((s, i) => s + i.track.duration_ms, 0)
-  const minutes = msToMinutes(totalMs)
-
-  const trackCounts: Record<string, { name: string; artist: string; count: number }> = {}
-  for (const item of items) {
-    const id = item.track.id
-    trackCounts[id] = {
-      name: item.track.name,
-      artist: item.track.artists[0]?.name ?? "",
-      count: (trackCounts[id]?.count ?? 0) + 1,
-    }
-  }
-  const topTrack = Object.values(trackCounts).sort((a, b) => b.count - a.count)[0]
-
-  const GRADIENT_COLORS = [
-    "from-primary to-emerald-400",
-    "from-purple-500 to-pink-500",
-    "from-blue-500 to-cyan-400",
-  ]
+  const peakHour = findPeak(byHour)
+  const peakDay = findPeak(byDay)
+  const maxHour = peakHour?.count ?? 1
+  const maxDay = peakDay?.count ?? 1
+  const topTrack = mostRepeatedTrack(items)
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-black mb-1">🕐 Historial Reciente</h1>
-        <p className="text-muted-foreground text-sm">
-          Basado en tus últimas 50 canciones escuchadas
-        </p>
-      </div>
+      {header}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <StatCard label="⏱ Minutos" value={minutes} sub="estimado total" accent />
-        <StatCard label="🎤 Artistas únicos" value={uniqueArtists.size} />
-        <StatCard label="⏰ Hora pico" value={formatHour(peakHour.hour)} sub={`${peakHour.count} canciones`} />
-        <StatCard label="📅 Día pico" value={DAYS[peakDay.day]} sub={`${peakDay.count} canciones`} />
+        <StatCard label="⏱ Minutos" value={msToMinutes(totalDurationMs(items))} sub="estimado total" accent />
+        <StatCard label="🎤 Artistas únicos" value={countUniqueArtists(items)} />
+        <StatCard
+          label="⏰ Hora pico"
+          value={peakHour ? formatHour(peakHour.hour) : "—"}
+          sub={peakHour ? songs(peakHour.count) : undefined}
+        />
+        <StatCard
+          label="📅 Día pico"
+          value={peakDay ? DAYS[peakDay.day] : "—"}
+          sub={peakDay ? songs(peakDay.count) : undefined}
+        />
       </div>
 
-      {topTrack && topTrack.count > 1 && (
+      {topTrack && (
         <div className="bg-gradient-to-br from-primary/10 to-card border border-primary/20 rounded-xl p-4">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">🔥 Más repetida</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
+            <span aria-hidden="true">🔥</span> Más repetida
+          </p>
           <p className="font-bold">{topTrack.name}</p>
           <p className="text-sm text-muted-foreground">{topTrack.artist} · {topTrack.count}x</p>
         </div>
       )}
 
-      {/* Heatmap by hour */}
       <div className="bg-card border border-border rounded-xl p-4 md:p-6">
         <h2 className="font-bold mb-4">Actividad por hora del día</h2>
-        <div className="flex items-end gap-0.5 h-24">
+        <ul className="flex items-end gap-0.5 h-24">
           {byHour.map((h) => (
-            <div key={h.hour} className="flex-1 flex flex-col items-center gap-1 group">
+            <li key={h.hour} className="flex-1 flex flex-col justify-end h-full">
               <div
                 className="w-full rounded-t bg-gradient-to-t from-primary to-emerald-400 transition-all"
                 style={{ height: `${Math.max((h.count / maxHour) * 80, h.count > 0 ? 4 : 0)}px` }}
-                title={`${formatHour(h.hour)}: ${h.count}`}
+                title={`${formatHour(h.hour)}: ${songs(h.count)}`}
               />
-            </div>
+              <span className="sr-only">{`${formatHour(h.hour)}: ${songs(h.count)}`}</span>
+            </li>
           ))}
-        </div>
-        <div className="flex justify-between mt-2 text-xs text-muted-foreground">
+        </ul>
+        <div className="flex justify-between mt-2 text-xs text-muted-foreground" aria-hidden="true">
           <span>12am</span>
           <span>6am</span>
           <span>12pm</span>
@@ -141,23 +136,25 @@ export default function HistoryPage() {
         </div>
       </div>
 
-      {/* By day of week */}
       <div className="bg-card border border-border rounded-xl p-4 md:p-6">
         <h2 className="font-bold mb-4">Actividad por día de la semana</h2>
-        <div className="space-y-2">
+        <ul className="space-y-2">
           {byDay.map((d, i) => (
-            <div key={d.day} className="flex items-center gap-3">
-              <span className="text-xs text-muted-foreground w-7 shrink-0">{DAYS[d.day]}</span>
-              <div className="flex-1 h-3 bg-secondary rounded-full overflow-hidden">
+            <li key={d.day} className="flex items-center gap-3">
+              <span className="text-xs text-muted-foreground w-7 shrink-0">
+                <span aria-hidden="true">{DAYS[d.day]}</span>
+                <span className="sr-only">{DAY_NAMES[d.day]}</span>
+              </span>
+              <div className="flex-1 h-3 bg-secondary rounded-full overflow-hidden" aria-hidden="true">
                 <div
                   className={`h-full rounded-full bg-gradient-to-r ${GRADIENT_COLORS[i % GRADIENT_COLORS.length]} transition-all`}
                   style={{ width: `${(d.count / maxDay) * 100}%` }}
                 />
               </div>
               <span className="text-xs text-muted-foreground w-4 text-right">{d.count}</span>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </div>
   )

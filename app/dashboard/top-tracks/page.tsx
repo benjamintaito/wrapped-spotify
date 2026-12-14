@@ -1,17 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TrackCard } from "@/components/TrackCard"
+import { ErrorNotice } from "@/components/ErrorNotice"
+import { RangeTabs } from "@/components/RangeTabs"
 import { TracksSkeleton } from "@/components/TracksSkeleton"
-import { useApi } from "@/lib/useApi"
 import type { SpotifyTrack, TimeRange } from "@/lib/spotify"
-
-const RANGES: { value: TimeRange; label: string }[] = [
-  { value: "short_term", label: "4 semanas" },
-  { value: "medium_term", label: "6 meses" },
-  { value: "long_term", label: "Todo el tiempo" },
-]
+import { useApi } from "@/lib/useApi"
 
 export default function TopTracksPage() {
   const [range, setRange] = useState<TimeRange>("medium_term")
@@ -19,40 +14,32 @@ export default function TopTracksPage() {
     `/api/spotify/top-tracks?time_range=${range}&limit=10`,
     "Error al cargar canciones"
   )
-  const tracks = data ?? []
+  const items = data ?? []
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl md:text-3xl font-black mb-1">🎵 Top Canciones</h1>
+        <h1 className="text-2xl md:text-3xl font-black mb-1">
+          <span aria-hidden="true">🎵</span> Top Canciones
+        </h1>
         <p className="text-muted-foreground text-sm">Las canciones que más escuchaste en cada período</p>
       </div>
 
-      <Tabs value={range} onValueChange={(v) => setRange(v as TimeRange)}>
-        <TabsList className="w-full">
-          {RANGES.map((r) => (
-            <TabsTrigger key={r.value} value={r.value} className="flex-1 text-xs md:text-sm">
-              {r.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <RangeTabs value={range} onChange={setRange} />
 
-      {error && (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-          {error}
+      {error && <ErrorNotice message={error} />}
+
+      {(loading || items.length > 0) && (
+        <div className="bg-card border border-border rounded-xl divide-y divide-border" aria-busy={loading}>
+          {loading ? (
+            <TracksSkeleton count={10} />
+          ) : (
+            items.map((item, i) => <TrackCard key={`${item.id}-${i}`} track={item} rank={i + 1} />)
+          )}
         </div>
       )}
 
-      <div className="bg-card border border-border rounded-xl divide-y divide-border">
-        {loading ? (
-          <TracksSkeleton count={10} />
-        ) : (
-          tracks.map((t, i) => <TrackCard key={t.id} track={t} rank={i + 1} />)
-        )}
-      </div>
-
-      {!loading && tracks.length === 0 && !error && (
+      {!loading && items.length === 0 && !error && (
         <p className="text-center text-muted-foreground text-sm py-8">
           Sin datos para este período. Escucha más música en Spotify primero.
         </p>
